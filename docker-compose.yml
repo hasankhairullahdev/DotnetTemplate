@@ -1,0 +1,131 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: dotnettemplate-postgres
+    environment:
+      POSTGRES_DB: dotnettemplate
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - dotnettemplate-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # pgAdmin - PostgreSQL Management Tool
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: dotnettemplate-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@dotnettemplate.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - dotnettemplate-network
+    depends_on:
+      - postgres
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: dotnettemplate-redis
+    command: redis-server --requirepass redis123
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - dotnettemplate-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Commander - Redis Management Tool
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: dotnettemplate-redis-commander
+    environment:
+      REDIS_HOSTS: local:redis:6379:0:redis123
+    ports:
+      - "8081:8081"
+    networks:
+      - dotnettemplate-network
+    depends_on:
+      - redis
+
+  # Keycloak - Authentication & Authorization
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0
+    container_name: dotnettemplate-keycloak
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin123
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: postgres
+      KC_DB_PASSWORD: postgres123
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import
+    networks:
+      - dotnettemplate-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # .NET API (Uncomment when ready to run)
+  # api:
+  #   build:
+  #     context: .
+  #     dockerfile: src/DotnetTemplate.API/Dockerfile
+  #   container_name: dotnettemplate-api
+  #   environment:
+  #     ASPNETCORE_ENVIRONMENT: Development
+  #     ASPNETCORE_URLS: http://+:5000
+  #     ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=dotnettemplate;Username=postgres;Password=postgres123
+  #     Redis__Configuration: redis:6379,password=redis123
+  #     Keycloak__Authority: http://keycloak:8080/realms/dotnettemplate
+  #   ports:
+  #     - "5000:5000"
+  #   networks:
+  #     - dotnettemplate-network
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #     keycloak:
+  #       condition: service_started
+
+volumes:
+  postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  dotnettemplate-network:
+    driver: bridge
+
+# Made with Bob

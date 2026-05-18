@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DotnetTemplate.API/DotnetTemplate.API.csproj" />
+    <Project Path="src/DotnetTemplate.Application/DotnetTemplate.Application.csproj" />
+    <Project Path="src/DotnetTemplate.Domain/DotnetTemplate.Domain.csproj" />
+    <Project Path="src/DotnetTemplate.Infrastructure/DotnetTemplate.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DotnetTemplate.IntegrationTests/DotnetTemplate.IntegrationTests.csproj" />
+    <Project Path="tests/DotnetTemplate.UnitTests/DotnetTemplate.UnitTests.csproj" />
+  </Folder>
+</Solution>
